@@ -1,29 +1,47 @@
-from __future__ import annotations
-
-from functools import lru_cache
-
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
-
-from config.settings import get_settings
-
-
-@lru_cache
-def get_engine() -> AsyncEngine:
-    return create_async_engine(get_settings().database_url, pool_pre_ping=True, pool_size=10, max_overflow=10)
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+from sqlalchemy.orm import DeclarativeBase
+from config.settings import settings
 
 
-@lru_cache
-def get_session_factory() -> async_sessionmaker[AsyncSession]:
-    return async_sessionmaker(get_engine(), expire_on_commit=False)
+class Base(DeclarativeBase):
+    pass
 
 
-async def init_db() -> None:
-    """Jadvallarni yaratadi (dastlabki bosqich uchun). Keyinchalik Alembic'ga o'tish mumkin."""
-    from models import Base
+# Neon DATABASE_URL ichidagi sslmode parametrini olib tashlaymiz
+database_url = settings.database_url
 
-    async with get_engine().begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+if database_url.startswith("postgresql://"):
+    database_url = database_url.replace(
+        "postgresql://",
+        "postgresql+asyncpg://",
+        1
+    )
+
+# sslmode asyncpg tomonidan qabul qilinmaydi
+if "sslmode=" in database_url:
+    parts = database_url.split("?", 1)
+    database_url = parts[0]
+
+engine = create_async_engine(
+    database_url,
+    connect_args={
+        "ssl": "require"
+    },
+    pool_pre_ping=True,
+)
+
+AsyncSessionLocal = async_sessionmaker(
+    bind=engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+)
 
 
-async def dispose_engine() -> None:
-    await get_engine().dispose()
+async def get_db():
+    async with AsyncSessionLocal() as session:
+        yield session
+
