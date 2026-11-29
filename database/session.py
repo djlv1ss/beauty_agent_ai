@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import DeclarativeBase
 from config.settings import settings
-from database.session import get_session_factory
+
 
 class Base(DeclarativeBase):
     pass
@@ -39,6 +39,17 @@ AsyncSessionLocal = async_sessionmaker(
     class_=AsyncSession,
     expire_on_commit=False,
 )
+
+
+# ==========================================
+# MANA SHU QISMNI QO'SHDIM (Render xatosi uchun)
+# ==========================================
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """
+    Container.py import qilayotgan funksiya.
+    U qayta ishlatiladigan session factory'ni qaytaradi.
+    """
+    return AsyncSessionLocal
 
 
 async def get_db():
