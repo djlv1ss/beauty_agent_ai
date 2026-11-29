@@ -42,17 +42,32 @@ AsyncSessionLocal = async_sessionmaker(
 
 
 # ==========================================
-# MANA SHU QISMNI QO'SHDIM (Render xatosi uchun)
+# 1. get_session_factory (Oldingi xatoni tuzatish uchun)
 # ==========================================
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
-    """
-    Container.py import qilayotgan funksiya.
-    U qayta ishlatiladigan session factory'ni qaytaradi.
-    """
     return AsyncSessionLocal
 
 
-async def get_db():
-    async with AsyncSessionLocal() as session:
-        yield session
+# ==========================================
+# 2. init_db (Yangi xatoni tuzatish uchun - factory.py chaqiradi)
+# ==========================================
+async def init_db():
+    """
+    Dastur ishga tushganda ma'lumotlar bazasi bilan ulanishni tekshiradi 
+    va jadvallarni yaratadi (agar yaratilmagan bo'lsa).
+    """
+    async with engine.begin() as conn:
+        # models.py dagi barcha jadvallarni yaratish
+        # DIQQAT: bu yerda barcha modellaringiz import qilingan bo'lishi kerak, 
+        # aks holda ular jadvalga aylanmaydi. Masalan: import app.models
+        await conn.run_sync(Base.metadata.create_all)
 
+
+# ==========================================
+# 3. dispose_engine (Yangi xatoni tuzatish uchun - factory.py chaqiradi)
+# ==========================================
+async def dispose_engine():
+    """
+    Dastur to'xtaganda (shutdown) bazaga ulanishlarni yopadi.
+    """
+    await engine.dispose()
