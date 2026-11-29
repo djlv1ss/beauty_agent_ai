@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import DeclarativeBase
 from config.settings import settings
-
+from database.session import get_session_factory
 
 class Base(DeclarativeBase):
     pass
