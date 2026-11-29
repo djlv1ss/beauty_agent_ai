@@ -1,19 +1,14 @@
-import os
-from dotenv import load_dotenv
-from functools import lru_cache
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv()
+class Settings(BaseSettings):
+    # ... sizning mavjud sozlamalaringiz (database_url, secret_key va h.k.) ...
+    database_url: str
+    
+    # MANA SHU QATORNI QO'SHING:
+    is_production: bool = False  # Standart qiymat False (lokal uchun)
+    
+    # Agar .env faylini o'qiydigan bo'lsangiz:
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-
-class Settings:
-    database_url: str = os.getenv("DATABASE_URL", "")
-    openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
-    telegram_bot_token: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
-
-
-settings = Settings()
-
-
-@lru_cache
 def get_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]
+    return Settings()
